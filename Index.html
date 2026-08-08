@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All-in-One Resume Builder</title>
+    
+    <style>
+        /* --- CSS (STYLING) --- */
+        
+        /* General Reset */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+            color: #333;
+        }
+
+        /* Toolbar Style */
+        .toolbar {
+            background-color: #1e293b;
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .toolbar select, .toolbar button {
+            padding: 8px 12px;
+            margin-left: 10px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .toolbar button {
+            background-color: #2563eb;
+            color: white;
+            font-weight: bold;
+        }
+
+        .toolbar button:hover {
+            background-color: #1d4ed8;
+        }
+
+        /* App Container Layout */
+        .app-container {
+            display: flex;
+            height: calc(100vh - 65px);
+        }
+
+        /* Editor Panel (Left) */
+        .editor-panel {
+            width: 40%;
+            background-color: #ffffff;
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 2px solid #e5e7eb;
+        }
+
+        .editor-panel h2 {
+            margin-bottom: 20px;
+            color: #1e293b;
+        }
+
+        .form-group {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .form-group h3 {
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: #475569;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+
+        /* Preview Panel (Right) */
+        .preview-panel {
+            width: 60%;
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Base Resume Preview Container (A4 Ratio representation) */
+        #resume-preview {
+            background: white;
+            width: 210mm;
+            min-height: 297mm;
+            padding: 20mm;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        /* --- TEMPLATES STYLE --- */
+
+        /* 1. PROFESSIONAL TEMPLATE */
+        .template-professional {
+            font-family: 'Georgia', serif;
+            color: #2c3e50;
+            line-height: 1.5;
+        }
+        .template-professional .header {
+            text-align: center;
+            border-bottom: 2px solid #2c3e50;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .template-professional h1 { font-size: 28px; text-transform: uppercase; }
+        .template-professional .section-title {
+            font-size: 18px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #bdc3c7;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .template-professional .skills-list {
+            font-style: italic;
+        }
+
+        /* 2. MODERN TEMPLATE */
+        .template-modern {
+            font-family: 'Arial', sans-serif;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            color: #333;
+        }
+        .template-modern .header {
+            grid-column: 1 / span 2;
+            background-color: #1e3a8a;
+            color: white;
+            padding: 20px;
+            border-radius: 4px;
+        }
+        .template-modern .section-title {
+            font-size: 16px;
+            color: #1e3a8a;
+            border-bottom: 2px solid #1e3a8a;
+            margin-bottom: 8px;
+            padding-bottom: 3px;
+            font-weight: bold;
+        }
+        .template-modern .left-col {
+            background-color: #f0f4f8;
+            padding: 15px;
+            border-radius: 4px;
+        }
+
+        /* 3. MINIMAL TEMPLATE */
+        .template-minimal {
+            font-family: 'Helvetica Neue', sans-serif;
+            color: #4a5568;
+            line-height: 1.6;
+        }
+        .template-minimal .header h1 {
+            font-size: 32px;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+        .template-minimal .section-title {
+            font-size: 14px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #a0aec0;
+            margin-top: 25px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 5px;
+        }
+        .template-minimal .item-title {
+            font-weight: bold;
+        }
+
+        /* Shared utility styles inside resume */
+        .meta-info {
+            font-size: 14px;
+            margin-top: 5px;
+            color: #666;
+        }
+        .resume-item {
+            margin-bottom: 15px;
+        }
+
+        /* PRINT MEDIA QUERY: प्रिंट/PDF सेव करते समय टूल्स छिपाएं */
+        @media print {
+            body {
+                background: white;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .app-container {
+                display: block;
+                height: auto;
+            }
+            .preview-panel {
+                width: 100% !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            #resume-preview {
+                box-shadow: none !important;
+                margin: 0 !important;
+                width: 100% !important;
+                padding: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- --- HTML (STRUCTURE) --- -->
+
+    <!-- Control Toolbar -->
+    <header class="toolbar no-print">
+        <div class="logo">📄 Quick Resume Builder</div>
+        <div class="controls">
+            <label for="template-select">Select Template:</label>
+            <select id="template-select">
+                <option value="template-professional">Professional (Classic)</option>
+                <option value="template-modern">Modern (Two Column)</option>
+                <option value="template-minimal">Minimalist (Clean)</option>
+            </select>
+            <button id="btn-print" onclick="window.print()">Download PDF / Print</button>
+            <button id="btn-export">Export JSON</button>
+            <button id="btn-import-trigger">Import JSON</button>
+            <input type="file" id="btn-import" accept=".json" style="display: none;">
+        </div>
+    </header>
+
+    <div class="app-container">
+        <!-- LEFT PANEL: Editor (Hidden during printing) -->
+        <aside class="editor-panel no-print">
+            <h2>Resume Information</h2>
+            
+            <!-- Personal Info -->
+            <section class="form-group">
+                <h3>Personal Details</h3>
+                <input type="text" id="input-name" placeholder="Full Name" value="Amit Kumar">
+                <input type="text" id="input-title" placeholder="Job Title" value="Full Stack Developer">
+                <input type="email" id="input-email" placeholder="Email" value="amit.kumar@example.com">
+                <input type="tel" id="input-phone" placeholder="Phone" value="+91 98765 43210">
+                <input type="text" id="input-location" placeholder="Location" value="New Delhi, India">
+                <textarea id="input-summary" placeholder="Professional Summary">Innovative and detail-oriented Full Stack Developer with experience in building responsive web applications.</textarea>
+            </section>
+
+            <!-- Skills -->
+            <section class="form-group">
+                <h3>Skills (Comma separated)</h3>
+                <input type="text" id="input-skills" placeholder="HTML, CSS, JavaScript, React" value="HTML5, CSS3, JavaScript, React.js, Node.js, Tailwind CSS">
+            </section>
+
+            <!-- Experience -->
+            <section class="form-group">
+                <h3>Work Experience</h3>
+                <div id="experience-inputs">
+                    <div class="experience-block">
+                        <input type="text" class="exp-company" placeholder="Company Name" value="Pixel Web Solutions">
+                        <input type="text" class="exp-role" placeholder="Role / Position" value="Junior Developer">
+                        <input type="text" class="exp-duration" placeholder="Duration (e.g., 2024 - Present)" value="2024 - Present">
+                        <textarea class="exp-desc" placeholder="Responsibilities">Designed and implemented user interfaces. Optimized performance for seamless user experience.</textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Education -->
+            <section class="form-group">
+                <h3>Education</h3>
+                <div id="education-inputs">
+                    <div class="education-block">
+                        <input type="text" id="edu-school" placeholder="School/University" value="Delhi Technological University">
+                        <input type="text" id="edu-degree" placeholder="Degree / Course" value="B.Tech in Information Technology">
+                        <input type="text" id="edu-year" placeholder="Graduation Year" value="2024">
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <!-- RIGHT PANEL: Live Preview -->
+        <main class="preview-panel">
+            <div id="resume-preview" class="template-professional">
+                <!-- Live preview loaded dynamically -->
+            </div>
+        </main>
+    </div>
+
+    <!-- --- JAVASCRIPT (LOGIC) --- -->
+    <script>
+        // State structure
+        let resumeState = {
+            personal: {},
+            skills: '',
+            experience: {},
+            education: {},
+            activeTemplate: 'template-professional'
+        };
+
+        // UI Elements
+        const previewContainer = document.getElementById('resume-preview');
+        const templateSelect = document.getElementById('template-select');
+
+        // Input IDs list to observe change
+        const inputIds = ['input-name', 'input-title', 'input-email', 'input-phone', 'input-location', 'input-summary', 'input-skills', 'edu-school', 'edu-degree', 'edu-year'];
+
+        inputIds.forEach(id => {
+            document.getElementById(id).addEventListener('input', updateStateAndRender);
+        });
+
+        // Add change observers for experience inputs
+        document.querySelector('.exp-company').addEventListener('input', updateStateAndRender);
+        document.querySelector('.exp-role').addEventListener('input', updateStateAndRender);
+        document.querySelector('.exp-duration').addEventListener('input', updateStateAndRender);
+        document.querySelector('.exp-desc').addEventListener('input', updateStateAndRender);
+
+        // Template selection logic
+        templateSelect.addEventListener('change', (e) => {
+            resumeState.activeTemplate = e.target.value;
+            updateStateAndRender();
+        });
+
+        // Export data to local JSON file
+        document.getElementById('btn-export').addEventListener('click', () => {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(resumeState, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "resume-data.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        });
+
+        // Trigger hidden file input on button click
+        document.getElementById('btn-import-trigger').addEventListener('click', () => {
+            document.getElementById('btn-import').click();
+        });
+
+        // Read and parse imported JSON
+        document.getElementById('btn-import').addEventListener('change', (e) => {
+            const fileReader = new FileReader();
+            fileReader.onload = function(event) {
+                try {
+                    const parsedData = JSON.parse(event.target.result);
+                    loadDataIntoForm(parsedData);
+                } catch (err) {
+                    alert("Invalid JSON format");
+                }
+            };
+            if(e.target.files[0]) {
+                fileReader.readAsText(e.target.files[0]);
+            }
+        });
+
+        // Sync inputs to logic state
+        function updateStateAndRender() {
+            resumeState.personal = {
+                name: document.getElementById('input-name').value,
+                title: document.getElementById('input-title').value,
+                email: document.getElementById('input-email').value,
+                phone: document.getElementById('input-phone').value,
+                location: document.getElementById('input-location').value,
+                summary: document.getElementById('input-summary').value
+            };
+
+            resumeState.skills = document.getElementById('input-skills').value;
+
+            resumeState.experience = {
+                company: document.querySelector('.exp-company').value,
+                role: document.querySelector('.exp-role').value,
+                duration: document.querySelector('.exp-duration').value,
+                desc: document.querySelector('.exp-desc').value
+            };
+
+            resumeState.education = {
+                school: document.getElementById('edu-school').value,
+                degree: document.getElementById('edu-degree').value,
+                year: document.getElementById('edu-year').value
+            };
+
+            renderResume();
+        }
+
+        // Fill forms when JSON is imported
+        function loadDataIntoForm(data) {
+            if(!data) return;
+            resumeState = data;
+
+            document.getElementById('input-name').value = data.personal.name || '';
+            document.getElementById('input-title').value = data.personal.title || '';
+            document.getElementById('input-email').value = data.personal.email || '';
+            document.getElementById('input-phone').value = data.personal.phone || '';
+            document.getElementById('input-location').value = data.personal.location || '';
+            document.getElementById('input-summary').value = data.personal.summary || '';
+
+            document.getElementById('input-skills').value = data.skills || '';
+
+            document.querySelector('.exp-company').value = data.experience.company || '';
+            document.querySelector('.exp-role').value = data.experience.role || '';
+            document.querySelector('.exp-duration').value = data.experience.duration || '';
+            document.querySelector('.exp-desc').value = data.experience.desc || '';
+
+            document.getElementById('edu-school').value = data.education.school || '';
+            document.getElementById('edu-degree').value = data.education.degree || '';
+            document.getElementById('edu-year').value = data.education.year || '';
+
+            templateSelect.value = data.activeTemplate || 'template-professional';
+            
+            renderResume();
+        }
+
+        // Generate HTML structure based on active template
+        function renderResume() {
+            const p = resumeState.personal;
+            const skillsArray = resumeState.skills.split(',').map(s => s.trim()).filter(s => s !== '');
+            const exp = resumeState.experience;
+            const edu = resumeState.education;
+
+            previewContainer.className = '';
+            previewContainer.classList.add(resumeState.activeTemplate);
+
+            let htmlContent = '';
+
+            if (resumeState.activeTemplate === 'template-professional') {
+                htmlContent = `
+                    <div class="header">
+                        <h1>${p.name || 'Your Name'}</h1>
+                        <p>${p.title || 'Profession'} | ${p.email || 'Email'} | ${p.phone || 'Phone'} | ${p.location || 'Location'}</p>
+                    </div>
+                    <div>
+                        <p>${p.summary || 'Summary goes here...'}</p>
+                    </div>
+                    <div class="section-title">Experience</div>
+                    <div class="resume-item">
+                        <strong>${exp.role || 'Role'}</strong> at <em>${exp.company || 'Company'}</em> (${exp.duration || 'Duration'})
+                        <p>${exp.desc || 'Responsibilities...'}</p>
+                    </div>
+                    <div class="section-title">Education</div>
+                    <div class="resume-item">
+                        <strong>${edu.degree || 'Degree'}</strong> - ${edu.school || 'School'} (${edu.year || 'Year'})
+                    </div>
+                    <div class="section-title">Skills</div>
+                    <p class="skills-list">${skillsArray.join(' • ') || 'No skills added'}</p>
+                `;
+            } 
+            else if (resumeState.activeTemplate === 'template-modern') {
+                htmlContent = `
+                    <div class="header">
+                        <h1>${p.name || 'Your Name'}</h1>
+                        <p style="font-weight: 300;">${p.title || 'Profession'}</p>
+                    </div>
+                    <div class="left-col">
+                        <div class="section-title">Contact</div>
+                        <p>📍 ${p.location || 'Location'}</p>
+                        <p>✉️ ${p.email || 'Email'}</p>
+                        <p>📞 ${p.phone || 'Phone'}</p>
+                        
+                        <div class="section-title" style="margin-top: 15px;">Skills</div>
+                        <p>${skillsArray.join(', ') || 'No skills'}</p>
+                    </div>
+                    <div class="right-col">
+                        <div class="section-title">Profile</div>
+                        <p style="margin-bottom: 15px;">${p.summary || 'Summary...'}</p>
+                        
+                        <div class="section-title">Experience</div>
+                        <div class="resume-item">
+                            <span class="item-title">${exp.role || 'Role'}</span> <br>
+                            <small>${exp.company || 'Company'} | ${exp.duration || 'Duration'}</small>
+                            <p style="font-size: 14px; margin-top: 5px;">${exp.desc || 'Responsibilities'}</p>
+                        </div>
+
+                        <div class="section-title" style="margin-top: 15px;">Education</div>
+                        <div class="resume-item">
+                            <span class="item-title">${edu.degree || 'Degree'}</span> <br>
+                            <small>${edu.school || 'School'} (${edu.year || 'Year'})</small>
+                        </div>
+                    </div>
+                `;
+            } 
+            else if (resumeState.activeTemplate === 'template-minimal') {
+                htmlContent = `
+                    <div class="header" style="border-bottom: 1px dashed #ccc; padding-bottom: 15px; margin-bottom: 20px;">
+                        <h1>${p.name || 'Your Name'}</h1>
+                        <span style="font-size: 14px; color: #888;">${p.email} | ${p.phone} | ${p.location}</span>
+                    </div>
+                    <div class="section-title">Objective</div>
+                    <p style="margin-
